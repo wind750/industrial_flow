@@ -87,9 +87,14 @@ def main() -> int:
     git(["checkout", "origin/main", "--", "data/global_prices.csv"])
 
     # 只暫存本機負責產生的檔案
-    git(["add", "data/sector_indices.csv", "data/tpex_indices.csv",
-         "data/stock_prices.csv", "data/stock_rankings.json",
-         "data/raw", "data/raw_tpex"])
+    # 非交易日清單也要進版控，否則本機假日記錄的日期推不上去，
+    # 之後回補會重打 API；但該檔只在非交易日才產生、本機可能還沒有，
+    # git add 對不到檔案會整批失敗，所以只 add 實際存在的路徑。
+    add_paths = ["data/sector_indices.csv", "data/tpex_indices.csv",
+                 "data/stock_prices.csv", "data/stock_rankings.json",
+                 "data/non_trading_days.json", "data/tpex_non_trading_days.json",
+                 "data/raw", "data/raw_tpex"]
+    git(["add", *[p for p in add_paths if (SCRIPT_DIR / p).exists()]])
     # 只看「已暫存」的變更——工作區的未追蹤檔（logs/ 等）不算數，
     # 否則非交易日也會誤判有變更、誤報「已推送」。
     staged = git(["diff", "--cached", "--quiet"])
