@@ -79,8 +79,15 @@ jobs:
       - name: 檢查 data/（台股／上櫃／個股雙強）是否有變更
         id: git_diff
         run: |
-          git add data/raw/ data/sector_indices.csv data/non_trading_days.json data/tpex_indices.csv data/raw_tpex/ \
-                  data/stock_prices.csv data/industry_map.csv data/stock_rankings.json
+          # non_trading_days.json 只在非交易日才會被產生，檔案可能不存在；
+          # git add 只要有一個 pathspec 對不到檔案就會整批失敗（exit 128），
+          # 所以逐一檢查存在才 add。上櫃版 tpex_non_trading_days.json 同理，
+          # 且先前漏列在清單外，一併補上。
+          for path in data/raw/ data/sector_indices.csv data/non_trading_days.json \
+                      data/tpex_indices.csv data/tpex_non_trading_days.json data/raw_tpex/ \
+                      data/stock_prices.csv data/industry_map.csv data/stock_rankings.json; do
+            if [ -e "$path" ]; then git add "$path"; fi
+          done
           # 注意：data/raw_stocks/ 刻意不進版控（見 .gitignore 註解——TPEx 個股
           # 端點原始回應含近萬筆非個股列，體積過大，長期會讓 repo 失控）。
           if git diff --cached --quiet; then
