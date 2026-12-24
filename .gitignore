@@ -43,3 +43,16 @@ __pycache__/
 data/raw_stocks/
 
 logs/
+
+# 使用者自備的細產業對照（來源授權未明，僅本機使用）
+上市櫃細產業對照.csv
+research/
+
+# exports/ 衍生自上市櫃細產業對照.csv（授權未明），本機私有跨專案介面，
+# 供「艾略特波浪架構」讀取，絕不可進版控／公開 repo／Streamlit（見
+# exports/README.md）
+exports/
+
+# 除權息事件：fetch_dividends.py 每日重抓，只供本機的細產業還原使用，
+# 可用 --start／--end 完整回補，不進版控
+data/dividend_events.csv
