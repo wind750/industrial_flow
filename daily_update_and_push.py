@@ -142,7 +142,9 @@ def main() -> int:
     today = f"{datetime.now():%Y-%m-%d}"
     commit = git(["commit", "-m", f"chore: 每日資料自動更新 {today}（本機排程）"])
     log(f"  commit: {commit.stdout.strip().splitlines()[0] if commit.stdout.strip() else commit.stderr.strip()[:120]}")
-    push = git(["push", "origin", "main"])
+    # 上傳量超過 http.postBuffer（預設 1MB）時 git 會改用分段上傳，2026-12-25 在
+    # 那一步被 GitHub 回 401（登入本身有效）。加大緩衝讓它一次送完。
+    push = git(["-c", "http.postBuffer=104857600", "push", "origin", "main"])
     ok = push.returncode == 0
     log(f"  push: {'成功' if ok else '失敗 ' + push.stderr.strip()[-160:]}")
     log(f"=== 結束（{'已推送' if ok else 'push 失敗'}）===")
