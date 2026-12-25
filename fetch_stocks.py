@@ -438,9 +438,36 @@ def aggregate_tpex_rows() -> list[dict]:
     return rows
 
 
+CSV_COLUMNS = ["date", "market", "code", "name", "close", "amount"]
+
+
+def load_existing_rows(raw_df: pd.DataFrame) -> pd.DataFrame:
+    """取既有 stock_prices.csv 中「沒有 raw 可重算」的（日期, 市場）列。
+
+    data/raw_stocks/ 不進版控，GitHub Actions 上只會有當天的 raw；只用 raw 彙整
+    會把 300 天的 CSV 縮成 1 天，雙強排行因此全空（2026-12 每晚發生）。
+    有 raw 的（日期, 市場）一律以 raw 為準。
+    """
+    if not STOCK_CSV_PATH.exists():
+        return pd.DataFrame(columns=CSV_COLUMNS)
+    old = pd.read_csv(
+        STOCK_CSV_PATH,
+        encoding="utf-8",
+        dtype={"date": str, "market": str, "code": str, "name": str},
+        keep_default_na=False,
+        float_precision="round_trip",
+    )[CSV_COLUMNS]
+    has_raw = pd.MultiIndex.from_frame(raw_df[["date", "market"]].drop_duplicates())
+    return old[~pd.MultiIndex.from_frame(old[["date", "market"]]).isin(has_raw)]
+
+
 def aggregate_csv() -> pd.DataFrame:
     rows = aggregate_twse_rows() + aggregate_tpex_rows()
-    df = pd.DataFrame(rows, columns=["date", "market", "code", "name", "close", "amount"])
+    df = pd.DataFrame(rows, columns=CSV_COLUMNS)
+    kept = load_existing_rows(df)
+    if not kept.empty:
+        df = kept if df.empty else pd.concat([kept, df], ignore_index=True)
+        log(f"沿用既有 CSV 中沒有 raw 的 {kept['date'].nunique()} 個交易日")
     if df.empty:
         DATA_DIR.mkdir(parents=True, exist_ok=True)
         df.to_csv(STOCK_CSV_PATH, index=False, encoding="utf-8")
