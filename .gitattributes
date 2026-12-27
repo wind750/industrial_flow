@@ -1,0 +1,2 @@
+# 提交前檢查是 sh 腳本，換成 CRLF 會壞
+.githooks/* text eol=lf

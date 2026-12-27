@@ -1,0 +1,6 @@
+#!/bin/sh
+# 提交前自動跑對應的離線測試，沒過就擋下（2026-12-27 建）。
+# 沒改到程式的提交（例如每日資料）會直接放行。工具不在這台電腦上時也放行。
+v="$HOME/.agents/skills/verify/verify.py"
+[ -f "$v" ] || exit 0
+exec C:/Python314/python.exe -X utf8 "$v" --hook
